@@ -1,0 +1,32 @@
+@model List<CinemaMvc.Models.Review>
+@using MongoDB.Bson
+
+<h2>Movie Reviews</h2>
+
+<a asp-action="Create">Add Review</a>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Movie ID</th>
+            <th>Customer</th>
+            <th>Comment</th>
+            <th>Rating</th>
+            <th>Tags</th>
+            <th>Extra Data</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var review in Model)
+        {
+            <tr>
+                <td>@review.MovieId</td>
+                <td>@review.CustomerName</td>
+                <td>@review.Comment</td>
+                <td>@review.Rating / 5</td>
+                <td>@string.Join(", ", review.Tags ?? new List<string>())</td>
+                <td>@(review.ExtraData?.ToJson() ?? "-")</td>
+            </tr>
+        }
+    </tbody>
+</table>

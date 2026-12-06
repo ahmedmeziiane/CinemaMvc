@@ -1,0 +1,40 @@
+@model CinemaMvc.Models.Review
+
+<h2>Add a Review</h2>
+
+<form asp-action="Create" method="post">
+    <div class="mb-3">
+        <label asp-for="MovieId"></label>
+        <input asp-for="MovieId" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="CustomerName"></label>
+        <input asp-for="CustomerName" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Comment"></label>
+        <textarea asp-for="Comment" class="form-control"></textarea>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Rating"></label>
+        <input asp-for="Rating" type="number" min="1" max="5"
+               class="form-control" />
+    </div>
+
+    <div class="mb-3">
+    <label>Tags (separated by commas)</label>
+    <input name="TagsInput" class="form-control"
+           placeholder="Funny, Action, Amazing" />
+    </div>
+
+    <div class="mb-3">
+    <label>Extra Data (JSON)</label>
+    <textarea name="ExtraDataInput" class="form-control"
+              placeholder='{"language":"English","spoiler":false}'></textarea>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit Review</button>
+</form>
