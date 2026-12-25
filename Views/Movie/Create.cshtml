@@ -1,23 +1,10 @@
-
 @model CinemaMvc.Models.Movie
-
-<h2>Add a Movie</h2>
-
+<h2>Ajouter un film</h2>
+@if (ViewBag.Errors != null) { <div class="alert alert-danger"><ul>@foreach (string error in ViewBag.Errors) { <li>@error</li> }</ul></div> }
 <form asp-action="Create" method="post">
-    <div class="mb-3">
-        <label asp-for="Name" class="form-label"></label>
-        <input asp-for="Name" class="form-control" />
-        <span asp-validation-for="Name" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="GenreId" class="form-label">Genre</label>
-        <select asp-for="GenreId" asp-items="ViewBag.Genres"
-                class="form-control">
-            <option value="">-- Select a Genre --</option>
-        </select>
-    </div>
-
-    <button type="submit" class="btn btn-primary">Create</button>
-    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3"><label asp-for="Name" class="form-label">Titre</label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name" class="text-danger"></span></div>
+    <div class="mb-3"><label asp-for="GenreId" class="form-label">Genre</label><select asp-for="GenreId" asp-items="ViewBag.Genres" class="form-select"><option value="">-- Choisir un genre --</option></select><span asp-validation-for="GenreId" class="text-danger"></span></div>
+    <button type="submit" class="btn btn-primary">Créer</button><a asp-action="Index" class="btn btn-secondary">Annuler</a>
 </form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

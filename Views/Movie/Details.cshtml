@@ -1,0 +1,44 @@
+@using MongoDB.Bson
+@model CinemaMvc.ViewModels.MovieDetailsViewModel
+<h2>@Model.Movie.Name</h2>
+@if (TempData["RentalError"] is string rentalError) { <div class="alert alert-danger">@rentalError</div> }
+@if (TempData["RentalSuccess"] is string rentalSuccess) { <div class="alert alert-success">@rentalSuccess</div> }
+@if (TempData["ReviewError"] is string reviewError) { <div class="alert alert-danger">@reviewError</div> }
+@if (TempData["ReviewSuccess"] is string reviewSuccess) { <div class="alert alert-success">@reviewSuccess</div> }
+<dl class="row">
+    <dt class="col-sm-2">Genre</dt><dd class="col-sm-10">@Model.Movie.Genre?.Name</dd>
+    <dt class="col-sm-2">Disponibilité</dt><dd class="col-sm-10">@(Model.Movie.IsAvailable ? "Disponible" : "Indisponible")</dd>
+    <dt class="col-sm-2">Note moyenne</dt><dd class="col-sm-10">@(Model.AverageRating.HasValue ? Model.AverageRating.Value.ToString("0.0") + " / 5" : "Aucun avis")</dd>
+</dl>
+@if (Model.Movie.IsAvailable)
+{
+    if (Model.Customers.Count > 0)
+    {
+        <form asp-action="Rent" method="post" class="mb-4">
+            @Html.AntiForgeryToken()<input type="hidden" name="movieId" value="@Model.Movie.Id" />
+            <div class="input-group"><select name="customerId" class="form-select" required><option value="">-- Client --</option>@foreach (var customer in Model.Customers) { <option value="@customer.Id">@customer.Name</option> }</select><button class="btn btn-primary" type="submit">Louer</button></div>
+        </form>
+    }
+    else { <p class="text-muted">Ajoutez un client avant d'enregistrer une location.</p> }
+}
+<h3>Avis des clients</h3>
+@if (Model.Reviews.Count == 0) { <p>Aucun avis pour le moment.</p> }
+@foreach (var review in Model.Reviews)
+{
+    <article class="border rounded p-3 mb-2"><strong>@review.CustomerName</strong> — @review.Rating / 5<p class="mb-1">@review.Comment</p>
+        @if (review.Tags.Count > 0) { <small>Tags : @string.Join(", ", review.Tags)</small> }
+        @if (review.ExtraData != null) { <div><small>Données : @review.ExtraData.ToJson()</small></div> }
+    </article>
+}
+<h3 class="mt-4">Donner un avis</h3>
+<form asp-controller="Review" asp-action="Create" method="post">
+    @Html.AntiForgeryToken()<input type="hidden" name="MovieId" value="@Model.Movie.Id" />
+    <div class="mb-3"><label class="form-label" for="CustomerName">Votre nom</label><input class="form-control" id="CustomerName" name="CustomerName" required /></div>
+    <div class="mb-3"><label class="form-label" for="Rating">Note</label><input class="form-control" id="Rating" name="Rating" type="number" min="1" max="5" required /></div>
+    <div class="mb-3"><label class="form-label" for="Comment">Commentaire</label><textarea class="form-control" id="Comment" name="Comment" maxlength="2000" required></textarea></div>
+    <div class="mb-3"><label class="form-label" for="TagsInput">Tags séparés par des virgules</label><input class="form-control" id="TagsInput" name="TagsInput" /></div>
+    <div class="mb-3"><label class="form-label" for="ExtraDataInput">Données complémentaires (JSON)</label><textarea class="form-control" id="ExtraDataInput" name="ExtraDataInput" placeholder='{"spoiler":false}'></textarea></div>
+    <button type="submit" class="btn btn-primary">Envoyer l'avis</button>
+</form>
+<p class="mt-3"><a asp-action="Index">Retour au catalogue</a></p>
+

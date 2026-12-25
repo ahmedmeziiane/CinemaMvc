@@ -1,58 +1,27 @@
-
 @model IEnumerable<CinemaMvc.Models.Movie>
-
-<h2>Movies</h2>
-
-<p>
-    <a asp-action="Create" class="btn btn-primary">Add Movie</a>
-</p>
-
-<table class="table">
-    <thead>
-        <tr>
-            <th>Id</th>
-            <th>
-                <a asp-action="Index"
-                   asp-route-sortOrder="@ViewBag.NameSort">Name ↕</a>
-            </th>
-            <th>Genre</th>
-            <th>Actions</th>
-        </tr>
-    </thead>
+<h2>Catalogue des films</h2>
+<p><a asp-action="Create" class="btn btn-primary">Ajouter un film</a></p>
+<table class="table table-striped">
+    <thead><tr><th>Id</th><th><a asp-action="Index" asp-route-sortOrder="@ViewBag.NameSort">Titre ↕</a></th><th>Genre</th><th>Disponible</th><th>Actions</th></tr></thead>
     <tbody>
-        @foreach (var movie in Model)
-        {
-            <tr>
-                <td>@movie.Id</td>
-                <td>@movie.Name</td>
-                <td>@movie.Genre?.Name</td>
-                <td>
-                    <a asp-action="Edit" asp-route-id="@movie.Id"
-                       class="btn btn-warning">Edit</a>
-                    <a asp-action="Delete" asp-route-id="@movie.Id"
-                       class="btn btn-danger">Delete</a>
-                </td>
-            </tr>
-        }
+    @foreach (var movie in Model)
+    {
+        <tr>
+            <td>@movie.Id</td><td>@movie.Name</td><td>@movie.Genre?.Name</td>
+            <td>@(movie.IsAvailable ? "Oui" : "Non")</td>
+            <td class="d-flex gap-1">
+                <a asp-action="Details" asp-route-id="@movie.Id" class="btn btn-info btn-sm">Détails</a>
+                <a asp-action="Edit" asp-route-id="@movie.Id" class="btn btn-warning btn-sm">Modifier</a>
+                <a asp-action="Delete" asp-route-id="@movie.Id" class="btn btn-danger btn-sm">Supprimer</a>
+            </td>
+        </tr>
+    }
     </tbody>
 </table>
-
-<div>
+<div class="d-flex align-items-center gap-2">
     @if (ViewBag.CurrentPage > 1)
-    {
-        <a asp-action="Index"
-           asp-route-page="@(ViewBag.CurrentPage - 1)"
-           asp-route-sortOrder="@ViewBag.CurrentSort"
-           class="btn btn-secondary">Previous</a>
-    }
-
-    <span>Page @ViewBag.CurrentPage of @ViewBag.TotalPages</span>
-
+    { <a asp-action="Index" asp-route-page="@(ViewBag.CurrentPage - 1)" asp-route-sortOrder="@ViewBag.CurrentSort" class="btn btn-secondary">Précédent</a> }
+    <span>Page @ViewBag.CurrentPage sur @ViewBag.TotalPages</span>
     @if (ViewBag.CurrentPage < ViewBag.TotalPages)
-    {
-        <a asp-action="Index"
-           asp-route-page="@(ViewBag.CurrentPage + 1)"
-           asp-route-sortOrder="@ViewBag.CurrentSort"
-           class="btn btn-secondary">Next</a>
-    }
+    { <a asp-action="Index" asp-route-page="@(ViewBag.CurrentPage + 1)" asp-route-sortOrder="@ViewBag.CurrentSort" class="btn btn-secondary">Suivant</a> }
 </div>

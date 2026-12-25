@@ -1,140 +1,155 @@
-
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using CinemaMvc.Data;
 using CinemaMvc.Models;
+using CinemaMvc.Services;
+using CinemaMvc.ViewModels;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 namespace CinemaMvc.Controllers;
 
 public class MovieController : Controller
 {
-    private readonly ApplicationDbContext context;
+    private readonly ApplicationDbContext _catalog;
+    private readonly RentalDbContext _rentals;
+    private readonly ReviewService _reviews;
+    private readonly RentalService _rentalService;
 
-    public MovieController(ApplicationDbContext db)
+    public MovieController(ApplicationDbContext catalog, RentalDbContext rentals,
+        ReviewService reviews, RentalService rentalService)
     {
-        context = db;
+        _catalog = catalog;
+        _rentals = rentals;
+        _reviews = reviews;
+        _rentalService = rentalService;
     }
 
-public async Task<IActionResult> Index(string sortOrder, int page = 1)
-{
-    int pageSize = 5;
-
-    ViewBag.NameSort = sortOrder == "name" ? "name_desc" : "name";
-    ViewBag.CurrentSort = sortOrder;
-
-    var movies = context.Movies.Include(m => m.Genre).AsNoTracking();
-
-    movies = sortOrder switch
+    public async Task<IActionResult> Index(string? sortOrder, int page = 1)
     {
-        "name" => movies.OrderBy(m => m.Name),
-        "name_desc" => movies.OrderByDescending(m => m.Name),
-        _ => movies.OrderBy(m => m.Id)
-    };
+        const int pageSize = 5;
+        page = Math.Max(1, page);
+        ViewBag.NameSort = sortOrder == "name" ? "name_desc" : "name";
+        ViewBag.CurrentSort = sortOrder;
+        var query = _catalog.Movies.Include(m => m.Genre).AsNoTracking();
+        query = sortOrder switch
+        {
+            "name" => query.OrderBy(m => m.Name),
+            "name_desc" => query.OrderByDescending(m => m.Name),
+            _ => query.OrderBy(m => m.Id)
+        };
+        var pagedQuery = query.Skip((page - 1) * pageSize).Take(pageSize);
+        Console.WriteLine(pagedQuery.ToQueryString());
+        var total = await query.CountAsync();
+        var movies = await pagedQuery.ToListAsync();
+        ViewBag.CurrentPage = page;
+        ViewBag.TotalPages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+        return View(movies);
+    }
 
-    var totalMovies = await movies.CountAsync();
+    public async Task<IActionResult> Details(int? id)
+    {
+        if (id == null) return NotFound();
+        var movie = await _catalog.Movies.Include(m => m.Genre).AsNoTracking()
+            .FirstOrDefaultAsync(m => m.Id == id);
+        if (movie == null) return NotFound();
 
-    var movieList = await movies
-        .Skip((page - 1) * pageSize)
-        .Take(pageSize)
-        .ToListAsync();
+        var model = new MovieDetailsViewModel
+        {
+            Movie = movie,
+            Reviews = await _reviews.GetByMovieAsync(movie.Id),
+            AverageRating = await _reviews.GetAverageRatingAsync(movie.Id),
+            Customers = await _rentals.Customers.AsNoTracking().OrderBy(c => c.Name).ToListAsync()
+        };
+        return View(model);
+    }
 
-    ViewBag.CurrentPage = page;
-    ViewBag.TotalPages = (int)Math.Ceiling(totalMovies / (double)pageSize);
-
-    return View(movieList);
-}
-
-    // GET: Movie/Create
+    [HttpGet]
     public IActionResult Create()
     {
-        ViewBag.Genres = new SelectList(context.Genres, "Id", "Name");
+        LoadGenres();
         return View();
     }
 
-    // POST: Movie/Create
-    [HttpPost]
-    [ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Movie movie)
     {
+        if (!await _catalog.Genres.AnyAsync(g => g.Id == movie.GenreId))
+            ModelState.AddModelError(nameof(movie.GenreId), "Veuillez sélectionner un genre valide.");
         if (ModelState.IsValid)
         {
-            context.Movies.Add(movie);
-            await context.SaveChangesAsync();
-
+            movie.IsAvailable = true;
+            _catalog.Movies.Add(movie);
+            await _catalog.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-
-        ViewBag.Genres = new SelectList(context.Genres, "Id", "Name", movie.GenreId);
+        ViewBag.Errors = GetErrors();
+        LoadGenres(movie.GenreId);
         return View(movie);
     }
 
-        // GET: Movie/Edit/5
+    [HttpGet]
     public async Task<IActionResult> Edit(int? id)
     {
-        if (id == null)
-            return NotFound();
-
-        var movie = await context.Movies.FindAsync(id);
-
-        if (movie == null)
-            return NotFound();
-
-        ViewBag.Genres = new SelectList(context.Genres, "Id", "Name", movie.GenreId);
-
+        if (id == null) return NotFound();
+        var movie = await _catalog.Movies.FindAsync(id);
+        if (movie == null) return NotFound();
+        LoadGenres(movie.GenreId);
         return View(movie);
     }
 
-    // POST: Movie/Edit/5
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, Movie movie)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, Movie input)
     {
-        if (id != movie.Id)
-            return NotFound();
-
+        if (id != input.Id) return NotFound();
+        if (!await _catalog.Genres.AnyAsync(g => g.Id == input.GenreId))
+            ModelState.AddModelError(nameof(input.GenreId), "Veuillez sélectionner un genre valide.");
         if (ModelState.IsValid)
         {
-            context.Update(movie);
-            await context.SaveChangesAsync();
-
+            var movie = await _catalog.Movies.FindAsync(id);
+            if (movie == null) return NotFound();
+            movie.Name = input.Name;
+            movie.GenreId = input.GenreId;
+            await _catalog.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-
-        ViewBag.Genres = new SelectList(context.Genres, "Id", "Name", movie.GenreId);
-        return View(movie);
+        ViewBag.Errors = GetErrors();
+        LoadGenres(input.GenreId);
+        return View(input);
     }
 
-
-    // GET: Movie/Delete/5
+    [HttpGet]
     public async Task<IActionResult> Delete(int? id)
     {
-        if (id == null)
-            return NotFound();
-
-        var movie = await context.Movies
+        if (id == null) return NotFound();
+        var movie = await _catalog.Movies.Include(m => m.Genre).AsNoTracking()
             .FirstOrDefaultAsync(m => m.Id == id);
-
-        if (movie == null)
-            return NotFound();
-
-        return View(movie);
+        return movie == null ? NotFound() : View(movie);
     }
 
-    // POST: Movie/Delete/5
-    [HttpPost, ActionName("Delete")]
-    [ValidateAntiForgeryToken]
+    [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var movie = await context.Movies.FindAsync(id);
-
+        var movie = await _catalog.Movies.FindAsync(id);
         if (movie != null)
         {
-            context.Movies.Remove(movie);
-            await context.SaveChangesAsync();
+            _catalog.Movies.Remove(movie);
+            await _catalog.SaveChangesAsync();
         }
-
         return RedirectToAction(nameof(Index));
     }
 
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Rent(int movieId, int customerId)
+    {
+        var result = await _rentalService.RentAsync(movieId, customerId);
+        TempData[result.Success ? "RentalSuccess" : "RentalError"] = result.Message;
+        return RedirectToAction(nameof(Details), new { id = movieId });
+    }
+
+    private void LoadGenres(Guid? selectedId = null) =>
+        ViewBag.Genres = new SelectList(_catalog.Genres.AsNoTracking().OrderBy(g => g.Name), "Id", "Name", selectedId);
+
+    private List<string> GetErrors() => ModelState.Values.SelectMany(v => v.Errors)
+        .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage) ? "La valeur saisie est invalide." : e.ErrorMessage)
+        .ToList();
 }

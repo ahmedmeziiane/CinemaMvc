@@ -1,66 +1,39 @@
-using Microsoft.AspNetCore.Mvc;
 using CinemaMvc.Models;
 using CinemaMvc.Services;
+using Microsoft.AspNetCore.Mvc;
 using MongoDB.Bson;
 
-namespace CinemaMvc.Controllers
+namespace CinemaMvc.Controllers;
+
+public class ReviewController : Controller
 {
-    public class ReviewController : Controller
-    {
-        private readonly ReviewService _reviewService;
+    private readonly ReviewService _reviewService;
+    public ReviewController(ReviewService reviewService) => _reviewService = reviewService;
 
-        public ReviewController(ReviewService reviewService)
-        {
-            _reviewService = reviewService;
-        }
-
-        public async Task<IActionResult> Index()
-        {
-            var reviews = await _reviewService.GetAllAsync();
-            return View(reviews);
-        }
-
-        [HttpGet]
-        public IActionResult Create()
-        {
-            return View();
-        }
-
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(
-        Review review,
-        string? TagsInput,
-        string? ExtraDataInput)
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Create(Review review, string? TagsInput, string? ExtraDataInput)
     {
         if (!string.IsNullOrWhiteSpace(TagsInput))
-        {
-            review.Tags = TagsInput
-                .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Select(tag => tag.Trim())
-                .ToList();
-        }
+            review.Tags = TagsInput.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(tag => tag.Trim()).Where(tag => tag.Length > 0).ToList();
 
         if (!string.IsNullOrWhiteSpace(ExtraDataInput))
         {
-            try
+            try { review.ExtraData = BsonDocument.Parse(ExtraDataInput); }
+            catch (FormatException)
             {
-                review.ExtraData = BsonDocument.Parse(ExtraDataInput);
-            }
-            catch
-            {
-                ModelState.AddModelError(
-                    "ExtraDataInput", "Invalid JSON format.");
-                return View(review);
+                TempData["ReviewError"] = "Les données complémentaires doivent être un objet JSON valide.";
+                return RedirectToAction("Details", "Movie", new { id = review.MovieId });
             }
         }
 
         if (!ModelState.IsValid)
-            return View(review);
-
+        {
+            TempData["ReviewError"] = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
+            return RedirectToAction("Details", "Movie", new { id = review.MovieId });
+        }
         await _reviewService.CreateAsync(review);
-
-        return RedirectToAction(nameof(Index));
-    }
+        TempData["ReviewSuccess"] = "Votre avis a été enregistré.";
+        return RedirectToAction("Details", "Movie", new { id = review.MovieId });
     }
 }

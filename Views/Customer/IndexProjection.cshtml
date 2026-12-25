@@ -1,0 +1,8 @@
+@model IEnumerable<CinemaMvc.ViewModels.CustomerListItemViewModel>
+<h2>Clients — projection ciblée</h2>
+<p>Cette variante projette uniquement les colonnes affichées dans un ViewModel. SQL généré visible dans la console.</p>
+<p><a asp-action="Index" class="btn btn-outline-primary">Voir la variante Include</a> <a asp-action="Create" class="btn btn-primary">Ajouter un client</a></p>
+<table class="table table-striped"><thead><tr><th>Nom</th><th>E-mail</th><th>Abonnement</th><th>Remise</th></tr></thead><tbody>
+@foreach (var customer in Model) { <tr><td>@customer.Name</td><td>@customer.Email</td><td>@customer.MembershipTypeName</td><td>@customer.DiscountPercent %</td></tr> }
+</tbody></table>
+<p class="text-muted">AsNoTracking désactive le suivi des entités pour cette lecture seule, ce qui évite son coût mémoire. Les objets chargés ne sont pas automatiquement suivis pour une modification.</p>

@@ -1,10 +1,13 @@
+using System.ComponentModel.DataAnnotations;
 
 namespace CinemaMvc.Models;
 
-
 public class Genre
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
+
+    [Required(ErrorMessage = "Le nom du genre est obligatoire.")]
+    [StringLength(100, ErrorMessage = "Le nom du genre ne peut pas dépasser 100 caractères.")]
     public string Name { get; set; } = string.Empty;
 
     public ICollection<Movie> Movies { get; set; } = new List<Movie>();

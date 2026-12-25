@@ -1,0 +1,9 @@
+@model IEnumerable<CinemaMvc.Models.Customer>
+<h2>Clients</h2>
+<p><a asp-action="Create" class="btn btn-primary">Ajouter un client</a> <a asp-action="IndexProjection" class="btn btn-outline-primary">Voir la variante projection</a></p>
+<table class="table table-striped"><thead><tr><th>Nom</th><th>E-mail</th><th>Abonnement</th><th>Remise</th></tr></thead><tbody>
+@foreach (var customer in Model) { <tr><td>@customer.Name</td><td>@customer.Email</td><td>@customer.MembershipType?.Name</td><td>@customer.MembershipType?.DiscountPercent %</td></tr> }
+</tbody></table>
+
+<p class="text-muted">AsNoTracking désactive le suivi des entités pour cette lecture seule, ce qui évite son coût mémoire. Les objets chargés ne sont pas automatiquement suivis pour une modification.</p>
+
