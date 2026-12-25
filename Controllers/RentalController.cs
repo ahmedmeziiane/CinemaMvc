@@ -36,6 +36,8 @@ public class RentalController : Controller
         return RedirectToAction("Details", "Movie", new { id = movieId });
     }
 
+    [HttpGet("/Rental/MyRentals")]
+    [HttpGet("/Rental/MesLocations")]
     public async Task<IActionResult> MyRentals()
     {
         var userId = _userManager.GetUserId(User);
