@@ -42,4 +42,33 @@ public class CustomerService : ICustomerService
         await _customers.AddAsync(customer);
         await _customers.SaveChangesAsync();
     }
+
+    public async Task<int> CreateForAccountAsync(string name, string email)
+    {
+        var standardMembership = await _memberships.Query()
+            .Where(m => m.Name == "Standard")
+            .Select(m => m.Id)
+            .FirstOrDefaultAsync();
+        if (standardMembership == 0)
+            throw new InvalidOperationException("The default Standard membership is missing.");
+
+        var customer = new Customer
+        {
+            Name = name,
+            Email = email,
+            MembershipTypeId = standardMembership
+        };
+        await _customers.AddAsync(customer);
+        await _customers.SaveChangesAsync();
+        return customer.Id;
+    }
+
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var customer = await _customers.GetByIdAsync(id);
+        if (customer == null) return false;
+        _customers.Remove(customer);
+        await _customers.SaveChangesAsync();
+        return true;
+    }
 }

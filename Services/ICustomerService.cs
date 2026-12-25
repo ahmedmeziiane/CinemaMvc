@@ -11,4 +11,6 @@ public interface ICustomerService
     Task<List<MembershipType>> GetMembershipsAsync();
     Task<bool> MembershipExistsAsync(int id);
     Task CreateAsync(Customer customer);
+    Task<int> CreateForAccountAsync(string name, string email);
+    Task<bool> DeleteAsync(int id);
 }

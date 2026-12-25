@@ -1,10 +1,12 @@
 using CinemaMvc.Models;
 using CinemaMvc.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace CinemaMvc.Controllers;
 
+[Authorize]
 public class CustomerController : Controller
 {
     private readonly ICustomerService _customers;

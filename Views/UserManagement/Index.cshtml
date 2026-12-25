@@ -1,0 +1,15 @@
+@model IEnumerable<CinemaMvc.ViewModels.UserManagementItemVm>
+@{
+    ViewData["Title"] = "Gestion des utilisateurs";
+}
+
+<h1>Gestion des utilisateurs</h1>
+<table class="table table-striped">
+    <thead><tr><th>E-mail</th><th>Ville</th></tr></thead>
+    <tbody>
+    @foreach (var user in Model)
+    {
+        <tr><td>@user.Email</td><td>@user.City</td></tr>
+    }
+    </tbody>
+</table>

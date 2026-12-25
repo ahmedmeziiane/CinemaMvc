@@ -1,8 +1,10 @@
 using CinemaMvc.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CinemaMvc.Controllers;
 
+[Authorize]
 public class StatisticsController : Controller
 {
     private readonly IMovieService _movies;

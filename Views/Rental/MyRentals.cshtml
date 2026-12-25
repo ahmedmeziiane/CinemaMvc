@@ -1,0 +1,32 @@
+@model IEnumerable<CinemaMvc.ViewModels.RentalHistoryVm>
+@{
+    ViewData["Title"] = "Mes locations";
+}
+
+<h1>Mes locations</h1>
+@if (TempData["RentalSuccess"] is string message)
+{
+    <div class="alert alert-success">@message</div>
+}
+@if (!Model.Any())
+{
+    <p>Vous n'avez pas encore de location.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr><th>Film</th><th>Date</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var rental in Model)
+        {
+            <tr>
+                <td>@rental.MovieName</td>
+                <td>@rental.RentedAt.ToLocalTime()</td>
+                <td><a asp-action="Details" asp-route-id="@rental.RentalId">Détails</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
