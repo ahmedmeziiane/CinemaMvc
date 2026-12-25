@@ -7,15 +7,15 @@ namespace CinemaMvc.Controllers;
 
 public class ReviewController : Controller
 {
-    private readonly ReviewService _reviewService;
-    public ReviewController(ReviewService reviewService) => _reviewService = reviewService;
+    private readonly IReviewService _reviews;
+    public ReviewController(IReviewService reviews) => _reviews = reviews;
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(Review review, string? TagsInput, string? ExtraDataInput)
     {
         if (!string.IsNullOrWhiteSpace(TagsInput))
             review.Tags = TagsInput.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Select(tag => tag.Trim()).Where(tag => tag.Length > 0).ToList();
+                .Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
 
         if (!string.IsNullOrWhiteSpace(ExtraDataInput))
         {
@@ -26,13 +26,12 @@ public class ReviewController : Controller
                 return RedirectToAction("Details", "Movie", new { id = review.MovieId });
             }
         }
-
         if (!ModelState.IsValid)
         {
             TempData["ReviewError"] = string.Join(" ", ModelState.Values.SelectMany(v => v.Errors).Select(e => e.ErrorMessage));
             return RedirectToAction("Details", "Movie", new { id = review.MovieId });
         }
-        await _reviewService.CreateAsync(review);
+        await _reviews.CreateAsync(review);
         TempData["ReviewSuccess"] = "Votre avis a été enregistré.";
         return RedirectToAction("Details", "Movie", new { id = review.MovieId });
     }

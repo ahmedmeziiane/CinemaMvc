@@ -1,3 +1,4 @@
+using CinemaMvc.Repositories;
 using CinemaMvc.Data;
 using CinemaMvc.Services;
 using Microsoft.EntityFrameworkCore;
@@ -8,8 +9,16 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseMySQL(builder.Configuration.GetConnectionString("DefaultConnection2")!).LogTo(Console.WriteLine));
 builder.Services.AddControllersWithViews();
-builder.Services.AddSingleton<ReviewService>();
-builder.Services.AddScoped<RentalService>();
+
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(CatalogRepository<>));
+builder.Services.AddScoped(typeof(IRentalRepository<>), typeof(RentalRepository<>));
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
+builder.Services.AddSingleton<IReviewService, ReviewService>();
+builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
 
 var app = builder.Build();
 if (!app.Environment.IsDevelopment())
@@ -23,4 +32,5 @@ app.UseAuthorization();
 app.MapStaticAssets();
 app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}").WithStaticAssets();
 app.Run();
+
 
