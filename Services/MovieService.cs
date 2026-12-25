@@ -80,10 +80,10 @@ public class MovieService : IMovieService
             .Select(m => new MovieListItemVm(m.Id, m.Name, m.Genre!.Name, m.IsAvailable)).ToListAsync();
 
     public Task<List<GenreCountVm>> GetMovieCountByGenreAsync() =>
-        _genres.Query().Select(g => new GenreCountVm(g.Id, g.Name, g.Movies.Count()))
-            .OrderByDescending(g => g.Count).ThenBy(g => g.GenreName).ToListAsync();
+        _genres.Query().OrderByDescending(g => g.Movies.Count()).ThenBy(g => g.Name)
+            .Select(g => new GenreCountVm(g.Id, g.Name, g.Movies.Count())).ToListAsync();
 
-    public Task<List<Movie>> SearchAsync(string? keyword, Guid? genreId, bool onlyAvailable)
+    public Task<List<MovieListItemVm>> SearchAsync(string? keyword, Guid? genreId, bool onlyAvailable)
     {
         var query = _movies.WithGenre();
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -93,7 +93,9 @@ public class MovieService : IMovieService
         }
         if (genreId.HasValue) query = query.Where(m => m.GenreId == genreId.Value);
         if (onlyAvailable) query = query.Where(m => m.IsAvailable);
-        return query.OrderBy(m => m.Name).ThenBy(m => m.Id).ToListAsync();
+        return query.OrderBy(m => m.Name).ThenBy(m => m.Id)
+            .Select(m => new MovieListItemVm(m.Id, m.Name, m.Genre!.Name, m.IsAvailable))
+            .ToListAsync();
     }
 
     public async Task<bool> CanDeleteGenreAsync(Guid genreId) =>
@@ -111,3 +113,5 @@ public class MovieService : IMovieService
         return filtered.ToQueryString();
     }
 }
+
+

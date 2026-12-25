@@ -19,7 +19,8 @@ public interface IMovieService
     Task<(List<Movie> Movies, string Sql)> GetAvailablePageAsync(Guid genreId, int page, int pageSize);
     Task<List<MovieListItemVm>> GetMovieListAsync();
     Task<List<GenreCountVm>> GetMovieCountByGenreAsync();
-    Task<List<Movie>> SearchAsync(string? keyword, Guid? genreId, bool onlyAvailable);
+    Task<List<MovieListItemVm>> SearchAsync(string? keyword, Guid? genreId, bool onlyAvailable);
     Task<bool> CanDeleteGenreAsync(Guid genreId);
     string DescribeMaterialization(bool early);
 }
+
